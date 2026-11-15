@@ -487,7 +487,7 @@ class UPI_WC_Payment_Gateway extends \WC_Payment_Gateway {
 							} );
 							<?php if ( ! empty( $upi_handle ) ) { ?>
 								var upiwcSelectize = upiwcSelect[0].selectize;
-								upiwcSelectize.setValue( upiwcSelectize.search( '<?php echo $upi_handle; ?>').items[0].id );
+								upiwcSelectize.setValue( upiwcSelectize.search( '<?php echo esc_js( $upi_handle ); ?>').items[0].id );
 							<?php } ?>
 						}
 					} )( jQuery );
@@ -787,6 +787,9 @@ class UPI_WC_Payment_Gateway extends \WC_Payment_Gateway {
 								<div class="upiwc-payment-error" style="display: none;"></div>
 							</div>
 							<div class="upiwc-payment-confirm-text"><?php echo $this->confirm_message; ?></div>
+						</div>
+						<div class="upiwc-report-fraud-link">
+							<a href="https://www.upihelp.npci.org.in/" target="_blank" rel="noopener noreferrer" title="<?php esc_attr_e( 'Opens the NPCI MyUPI grievance portal in a new tab', 'upi-qr-code-payment-for-woocommerce' ); ?>"><?php esc_html_e( 'Report fraud to NPCI', 'upi-qr-code-payment-for-woocommerce' ); ?></a>
 						</div>
 					</div>
 				</div>
