@@ -500,21 +500,35 @@ class UPI_WC_Payment_Gateway extends \WC_Payment_Gateway {
 	 * Validate UPI ID field
 	 */
 	public function validate_fields() {
-		if ( empty( $_POST['customer_upiwc_address'] ) && in_array( $this->upi_address, [ 'show', 'show_handle' ] ) && 'yes' === $this->require_upi ) {
+		$raw_address = isset( $_POST['customer_upiwc_address'] ) ? $_POST['customer_upiwc_address'] : '';
+		$raw_handle  = isset( $_POST['customer_upiwc_handle'] ) ? $_POST['customer_upiwc_handle'] : '';
+
+		$fields_shown = in_array( $this->upi_address, [ 'show', 'show_handle' ], true );
+		$is_required  = ( $fields_shown && 'yes' === $this->require_upi );
+
+		if ( $is_required && empty( $raw_address ) ) {
 			wc_add_notice( __( '<strong>UPI Address</strong> is a required field.', 'upi-qr-code-payment-for-woocommerce' ), 'error' );
 			return false;
 		}
 
-		if ( empty( $_POST['customer_upiwc_handle'] ) && 'show_handle' === $this->upi_address && 'yes' === $this->require_upi ) {
+		if ( $is_required && 'show_handle' === $this->upi_address && empty( $raw_handle ) ) {
 			wc_add_notice( __( '<strong>UPI Handle</strong> is a required field.', 'upi-qr-code-payment-for-woocommerce' ), 'error' );
 			return false;
 		}
 
-		$regex = '/^[_a-z0-9-]+(\.[_a-z0-9-]+)*@[a-z0-9-]+(\.[a-z0-9-]+)*$/i';
-		if ( 'show_handle' === $this->upi_address ) {
-			$regex = '/^[_a-z0-9-]+(\.[_a-z0-9-]+)*$/i';
+		$address = sanitize_text_field( wp_unslash( $raw_address ) );
+		$handle  = sanitize_text_field( wp_unslash( $raw_handle ) );
+
+		if ( ! empty( $raw_handle ) && ! preg_match( '/^@?[a-z0-9.-]+$/i', $handle ) ) {
+			wc_add_notice( __( '<strong>UPI Handle</strong> is not valid.', 'upi-qr-code-payment-for-woocommerce' ), 'error' );
+			return false;
 		}
-		if ( in_array( $this->upi_address, [ 'show', 'show_handle' ] ) && 'yes' === $this->require_upi && ! preg_match( $regex, sanitize_text_field( $_POST['customer_upiwc_address'] ) ) ) {
+
+		$address_pattern = ( 'show_handle' === $this->upi_address )
+			? '/^[_a-z0-9-]+(\.[_a-z0-9-]+)*$/i'
+			: '/^[_a-z0-9-]+(\.[_a-z0-9-]+)*@[a-z0-9-]+(\.[a-z0-9-]+)*$/i';
+
+		if ( $is_required && ! preg_match( $address_pattern, $address ) ) {
 			wc_add_notice( __( 'Please enter a <strong>valid UPI Address</strong>!', 'upi-qr-code-payment-for-woocommerce' ), 'error' );
 			return false;
 		}
@@ -596,7 +610,9 @@ class UPI_WC_Payment_Gateway extends \WC_Payment_Gateway {
 	public function process_payment( $order_id ) {
 		$order       = wc_get_order( $order_id );
 		$upi_address = ! empty( $_POST['customer_upiwc_address'] ) ? sanitize_text_field( wp_unslash( $_POST['customer_upiwc_address'] ) ) : '';
-		$upi_address = ! empty( $_POST['customer_upiwc_handle'] ) ? $upi_address . '@' . sanitize_text_field( wp_unslash( $_POST['customer_upiwc_handle'] ) ) : $upi_address;
+		$upi_handle  = ! empty( $_POST['customer_upiwc_handle'] ) ? ltrim( sanitize_text_field( wp_unslash( $_POST['customer_upiwc_handle'] ) ), '@' ) : '';
+		$upi_address = ! empty( $upi_handle ) ? $upi_address . '@' . $upi_handle : $upi_address;
+		$upi_address = preg_replace( '/[^a-z0-9._@-]/i', '', $upi_address );
 		$message     = __( 'Awaiting UPI Payment!', 'upi-qr-code-payment-for-woocommerce' );
 
 		// Mark as pending (we're awaiting the payment)
@@ -607,7 +623,7 @@ class UPI_WC_Payment_Gateway extends \WC_Payment_Gateway {
 
 		if ( ! empty( $upi_address ) ) {
 			$order->update_meta_data( '_transaction_upi_id', preg_replace( '/\s+/', '', $upi_address ) );
-			$message .= '<br />' . sprintf( __( 'UPI ID: %s', 'upi-qr-code-payment-for-woocommerce' ), preg_replace( '/\s+/', '', $upi_address ) );
+			$message .= '<br />' . sprintf( __( 'UPI ID: %s', 'upi-qr-code-payment-for-woocommerce' ), esc_html( preg_replace( '/\s+/', '', $upi_address ) ) );
 		}
 
 		// add some order notes
@@ -659,6 +675,7 @@ class UPI_WC_Payment_Gateway extends \WC_Payment_Gateway {
 		$hide_mobile_qr   = ( wp_is_mobile() && 'no' === $this->qrcode_mobile );
 		$show_intent_btn  = ( wp_is_mobile() && 'yes' === $this->intent );
 		$show_qr_download = ( wp_is_mobile() && 'yes' === $this->download_qr );
+		$user_agent       = isset( $_SERVER['HTTP_USER_AGENT'] ) ? (string) $_SERVER['HTTP_USER_AGENT'] : '';
 		
 		$qr_code_class = ( $hide_mobile_qr ) ? 'upiwc-hide' : 'upiwc-show';
 		$form_class    = ( 'hide' !== $this->transaction_id || 'hide' !== $this->transaction_image ) ? 'upiwc-payment-confirm-form-container' : 'upiwc-payment-confirm-form-container upiwc-hidden';
@@ -703,7 +720,7 @@ class UPI_WC_Payment_Gateway extends \WC_Payment_Gateway {
 						</div>
 						<?php if ( $show_intent_btn ) { ?>
 							<div class="upiwc-payment-container">
-								<?php if ( stripos( $_SERVER['HTTP_USER_AGENT'], 'iPhone' ) !== false ) { ?>
+								<?php if ( stripos( $user_agent, 'iPhone' ) !== false ) { ?>
 									<div class="upiwc-payment-hint"><?php esc_html_e( 'Pay with installed app', 'upi-qr-code-payment-for-woocommerce' ); ?></div>
 								<?php } else { ?>
 									<div class="upiwc-payment-hint"><?php esc_html_e( 'Pay with installed app, or use others', 'upi-qr-code-payment-for-woocommerce' ); ?></div>
@@ -727,7 +744,7 @@ class UPI_WC_Payment_Gateway extends \WC_Payment_Gateway {
 										</div>
 										<div class="app-title"><?php esc_html_e( 'Paytm', 'upi-qr-code-payment-for-woocommerce' ); ?></div>
 									</div>
-									<?php if ( stripos( $_SERVER['HTTP_USER_AGENT'], 'iPhone' ) === false ) { ?>
+									<?php if ( stripos( $user_agent, 'iPhone' ) === false ) { ?>
 										<div class="upiwc-payment-btn" data-type="upi">
 											<div class="app-logo">
 												<img src="<?php echo esc_url( UPIWC_URL . 'includes/icon/bhim.svg' ); ?>" alt="bhim-app-logo" class="logo">
@@ -830,7 +847,7 @@ class UPI_WC_Payment_Gateway extends \WC_Payment_Gateway {
 		}
 
 		// Verify order key matches
-		if ( $order->get_order_key() !== $post_order_key ) {
+		if ( ! hash_equals( (string) $order->get_order_key(), (string) $post_order_key ) ) {
 			$title = __( 'Invalid order key.', 'upi-qr-code-payment-for-woocommerce' );
 			wp_die( $title, get_bloginfo( 'name' ) );
 			exit;
@@ -840,6 +857,14 @@ class UPI_WC_Payment_Gateway extends \WC_Payment_Gateway {
 		if ( ! wp_verify_nonce( $_POST['upiwc_nonce'], 'upiwc_' . $order->get_order_key() ) ) {
 			$title = __( 'Security check failed!', 'upi-qr-code-payment-for-woocommerce' );
 
+			wp_die( $title, get_bloginfo( 'name' ) );
+			exit;
+		}
+
+		// This handler belongs to this gateway only: never confirm an order that
+		// was placed with a different payment method.
+		if ( $this->id !== $order->get_payment_method() ) {
+			$title = __( 'This order was not placed with this payment method.', 'upi-qr-code-payment-for-woocommerce' );
 			wp_die( $title, get_bloginfo( 'name' ) );
 			exit;
 		}
@@ -860,6 +885,13 @@ class UPI_WC_Payment_Gateway extends \WC_Payment_Gateway {
 		// Enforce required gateway settings before updating status
 		if ( 'show_require' === $this->transaction_id && ( empty( $_POST['upiwc_transaction_id'] ) || ! sanitize_text_field( $_POST['upiwc_transaction_id'] ) ) ) {
 			$title = __( 'UPI Transaction ID is required.', 'upi-qr-code-payment-for-woocommerce' );
+			wp_die( $title, get_bloginfo( 'name' ) );
+			exit;
+		}
+
+		// Same rule the checkout form applies: when a transaction ID is given, it must be 12 characters.
+		if ( ! empty( $_POST['upiwc_transaction_id'] ) && 12 !== strlen( sanitize_text_field( wp_unslash( $_POST['upiwc_transaction_id'] ) ) ) ) {
+			$title = __( 'UPI Transaction ID should be of 12 digits.', 'upi-qr-code-payment-for-woocommerce' );
 			wp_die( $title, get_bloginfo( 'name' ) );
 			exit;
 		}
@@ -893,6 +925,26 @@ class UPI_WC_Payment_Gateway extends \WC_Payment_Gateway {
 				$order->set_transaction_id( $transaction_id );
 			}
 
+			// Save the payment screenshot before any state change: an upload the
+			// plugin rejects must not leave the order marked as paid.
+			$screenshot_failed = false;
+
+			if ( ! empty( $_FILES['upiwc_file'] ) && ! empty( $_FILES['upiwc_file']['name'] ) ) {
+				if ( class_exists( 'UPIWC_Private_Screenshots' ) ) {
+					// Store the screenshot privately (never in the Media Library).
+					$screenshot_failed = ( true !== UPIWC_Private_Screenshots::handle_payment_screenshot( $order ) );
+				} else {
+					$screenshot_failed = true;
+					$order->add_order_note( __( 'Screenshot storage is unavailable, screenshot was not saved.', 'upi-qr-code-payment-for-woocommerce' ), false );
+				}
+			}
+
+			if ( 'show_require' === $this->transaction_image && $screenshot_failed ) {
+				$title = __( 'Payment screenshot could not be saved. Please upload a JPG or PNG image and try again.', 'upi-qr-code-payment-for-woocommerce' );
+				wp_die( $title, get_bloginfo( 'name' ) );
+				exit;
+			}
+
 			$status_to_update = apply_filters( 'upiwc_capture_payment_order_status', $this->payment_status, $order );
 			$order->update_status( $status_to_update );
 
@@ -907,15 +959,6 @@ class UPI_WC_Payment_Gateway extends \WC_Payment_Gateway {
 
 			// update post meta
 			$order->update_meta_data( '_upiwc_order_paid', 'yes' );
-
-			if ( ! empty( $_FILES['upiwc_file'] ) && ! empty( $_FILES['upiwc_file']['name'] ) ) {
-				if ( class_exists( 'UPIWC_Private_Screenshots' ) ) {
-					// Store the screenshot privately (never in the Media Library).
-					UPIWC_Private_Screenshots::handle_payment_screenshot( $order );
-				} else {
-					$order->add_order_note( __( 'Screenshot storage is unavailable, screenshot was not saved.', 'upi-qr-code-payment-for-woocommerce' ), false );
-				}
-			}
 
 			$order->save();
 

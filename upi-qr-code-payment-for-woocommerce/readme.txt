@@ -3,8 +3,8 @@ Contributors: knitpay, gautammkgarg, infosatech
 Tags: upi, upi payment, woocommerce, qr code, bhim upi
 Requires at least: 4.6
 Tested up to: 7.2
-Stable tag: 1.7.1
-Requires PHP: 7.0
+Stable tag: 1.7.2
+Requires PHP: 7.3
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl.html
 
@@ -81,6 +81,10 @@ Yes. You can access this from 'WooCommerce > Settings > Payments > UPI QR Code'.
 
 Go to 'WooCommerce > Settings > Payments > UPI QR Code', enable/disable options as per your need and save your changes.
 
+= Are payment screenshots protected if the site runs on nginx? =
+
+On Apache and LiteSpeed the plugin's `.htaccess` file blocks direct access to the `wp-content/uploads/upiwc-private/` folder. nginx ignores `.htaccess`, so on nginx add `location ^~ /wp-content/uploads/upiwc-private/ { deny all; }` to your server block. Without that rule the screenshots are still protected by their random 24-character file names, but the server rule is recommended. The same applies to Apache when `AllowOverride` is set to `None`: ask your host to block that folder at server level.
+
 = Is this plugin compatible with any themes? =
 
 Yes, this plugin is compatible with any theme. Also, compatible with Genesis, Divi themes.
@@ -119,6 +123,15 @@ What if you forget the Nginx rule? Nothing is enumerated or leaked: new screensh
 == Changelog ==
 
 If you like UPI QR Code Payment Gateway for WooCommerce, please take a moment to [give a 5-star rating](https://wordpress.org/support/plugin/upi-qr-code-payment-for-woocommerce/reviews/?rate=5#new-post). It helps to keep development and support going strong. Thank you!
+
+= 1.7.2 =
+Release Date: November 28, 2026
+
+* Improved UPI ID validation on the checkout and payment confirmation screens.
+* Payment confirmation now verifies the order's payment method and the required transaction reference format.
+* Payment screenshots are validated and stored before an order's status is updated.
+* Added a FAQ entry about protecting the private screenshot folder on nginx servers.
+* Raised the minimum PHP requirement to 7.3.
 
 = 1.7.1 =
 Release Date: November 15, 2026
