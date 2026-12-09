@@ -80,7 +80,7 @@ class UPI_WC_Payment_Gateway extends \WC_Payment_Gateway {
 		$this->mc_code             = $this->get_option( 'mc_code' );
 		$this->upi_address         = $this->get_option( 'upi_address', 'show_require' );
 		$this->require_upi         = $this->get_option( 'require_upi', 'yes' );
-		$this->theme               = $this->get_option( 'theme', 'light' );
+		$this->theme               = $this->get_option( 'theme', 'auto' );
 		$this->transaction_id      = $this->get_option( 'transaction_id', 'show_require' );
 		$this->transaction_image   = $this->get_option( 'transaction_image', 'show_require' );
 		$this->intent              = 'no';// $this->get_option( 'intent', 'no' );
@@ -295,12 +295,13 @@ class UPI_WC_Payment_Gateway extends \WC_Payment_Gateway {
 				'type'        => 'select',
 				'description' => __( 'Select the QR Code Popup theme here.', 'upi-qr-code-payment-for-woocommerce' ),
 				'desc_tip'    => false,
-				'default'     => 'light',
+				'default'     => 'auto',
 				'options'     => apply_filters(
 					'upiwc_popup_themes',
 					[
 						'light' => __( 'Light Theme', 'upi-qr-code-payment-for-woocommerce' ),
 						'dark'  => __( 'Dark Theme', 'upi-qr-code-payment-for-woocommerce' ),
+						'auto'  => __( 'Auto (Device Settings)', 'upi-qr-code-payment-for-woocommerce' ),
 					]
 				),
 			],
@@ -362,14 +363,14 @@ class UPI_WC_Payment_Gateway extends \WC_Payment_Gateway {
 				'title'       => __( 'Instructions:', 'upi-qr-code-payment-for-woocommerce' ),
 				'type'        => 'textarea',
 				'description' => __( 'Instructions that will be added to the order pay popup on desktop devices.', 'upi-qr-code-payment-for-woocommerce' ),
-				'default'     => __( 'Please scan the QR code with any UPI app to pay for your order. After payment, enter the UPI Reference ID or Transaction Number (e.g. 401422121258) on the next screen. We\'ll manually verify your payment using the provided information.', 'upi-qr-code-payment-for-woocommerce' ),
+				'default'     => __( 'Please scan the QR code with any UPI app to pay for your order. After payment, enter the UPI Reference ID or Transaction Number (e.g. 123456789012) on the next screen. We\'ll manually verify your payment using the provided information.', 'upi-qr-code-payment-for-woocommerce' ),
 				'desc_tip'    => false,
 			],
 			'instructions_mobile' => [
 				'title'       => __( 'Mobile Instructions:', 'upi-qr-code-payment-for-woocommerce' ),
 				'type'        => 'textarea',
 				'description' => __( 'Instructions that will be added to the order pay popup on mobile devices.', 'upi-qr-code-payment-for-woocommerce' ),
-				'default'     => __( 'Please scan the QR code with any UPI app to pay for your order. After payment, enter the UPI Reference ID or Transaction Number (e.g. 401422121258) on the next screen. We\'ll manually verify your payment using the provided information.', 'upi-qr-code-payment-for-woocommerce' ),
+				'default'     => __( 'Please scan the QR code with any UPI app to pay for your order. After payment, enter the UPI Reference ID or Transaction Number (e.g. 123456789012) on the next screen. We\'ll manually verify your payment using the provided information.', 'upi-qr-code-payment-for-woocommerce' ),
 				'desc_tip'    => false,
 			],
 			'confirm_message'     => [
@@ -590,7 +591,7 @@ class UPI_WC_Payment_Gateway extends \WC_Payment_Gateway {
 				'mc_code'           => $this->mc_code ? $this->mc_code : 8931,
 				'btn_timer'         => apply_filters( 'upiwc_enable_button_timer', true ),
 				'btn_show_interval' => apply_filters( 'upiwc_button_show_interval', 30000 ),
-				'theme'             => $this->theme ? $this->theme : 'light',
+				'theme'             => $this->theme ? $this->theme : 'auto',
 				'payer_vpa'         => htmlentities( strtolower( $order->get_meta( '_transaction_upi_id', true ) ) ),
 				'payee_vpa'         => $payee_vpa,
 				'payee_name'        => preg_replace( '/[^\p{L}\p{N}\s]/u', '', $this->name ),
@@ -786,7 +787,7 @@ class UPI_WC_Payment_Gateway extends \WC_Payment_Gateway {
 													<span class="field-required">*</span>
 												<?php } ?>
 											</label>
-											<input type="text" id="upiwc-payment-transaction-number" name="upiwc_transaction_id" maxlength="12" onkeypress="return upiwcIsNumber(event)" />
+											<input type="text" id="upiwc-payment-transaction-number" name="upiwc_transaction_id" maxlength="12" inputmode="numeric" placeholder="e.g. 123456789012" onkeypress="return upiwcIsNumber(event)" />
 										</div>
 									<?php } ?>
 									<?php if ( 'hide' !== $this->transaction_image ) { ?>
