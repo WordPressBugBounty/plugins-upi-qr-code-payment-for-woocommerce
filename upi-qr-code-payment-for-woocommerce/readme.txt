@@ -3,7 +3,7 @@ Contributors: knitpay, gautammkgarg, infosatech
 Tags: upi, upi payment, woocommerce, qr code, bhim upi
 Requires at least: 4.6
 Tested up to: 7.2
-Stable tag: 1.8.0
+Stable tag: 1.8.1
 Requires PHP: 7.3
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl.html
@@ -115,14 +115,25 @@ What if you forget the Nginx rule? Nothing is enumerated or leaked: new screensh
 
 1. Admin Dashboard
 2. Checkout page
-3. QR Code Page
-4. Qr Code Verification Message
-5. Order Received/thank you page.
-6. Order Details
+3. QR Code Payment
+4. QR Code Verification
+5. QR Code Payment - Dark Mode
+6. QR Code Verification - Dark Mode
+7. Order Received/thank you page.
+8. Order Details
 
 == Changelog ==
 
 If you like UPI QR Code Payment Gateway for WooCommerce, please take a moment to [give a 5-star rating](https://wordpress.org/support/plugin/upi-qr-code-payment-for-woocommerce/reviews/?rate=5#new-post). It helps to keep development and support going strong. Thank you!
+
+= 1.8.1 =
+Release Date: December 10, 2026
+
+* Restored centered payment instructions and confirmation copy.
+* Added CRED and Amazon Pay icons to the accepted UPI apps row.
+* Improved the icon row with consistent square tiles.
+* Prevented intermittent missing popup app logos caused by image lazy-loading.
+* Increased header spacing so merchant names do not overlap the close control.
 
 = 1.8.0 =
 Release Date: December 10, 2026
